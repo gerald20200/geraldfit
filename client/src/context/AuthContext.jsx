@@ -8,22 +8,11 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function restoreSession() {
-      const token = localStorage.getItem('geraldfit_token');
-      if (!token) { setLoading(false); return; }
-      try {
-        const { data } = await api.get('/users/profile');
-        setUser(data.user);
-      } catch {
-        const refreshToken = localStorage.getItem('geraldfit_refresh_token');
-        if (!refreshToken) { logout(); setLoading(false); return; }
-        try {
-          const { data } = await api.post('/auth/refresh', { refreshToken });
-          saveSession(data);
-        } catch { logout(); }
-      } finally { setLoading(false); }
-    }
-    restoreSession();
+    // Require a fresh sign-in whenever the app is entered or refreshed.
+    localStorage.removeItem('geraldfit_token');
+    localStorage.removeItem('geraldfit_refresh_token');
+    setUser(null);
+    setLoading(false);
   }, []);
 
   function saveSession(data) {

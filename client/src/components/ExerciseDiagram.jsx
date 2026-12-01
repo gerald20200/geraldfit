@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import '../styles/exercise-diagram.css';
 
-const colors = { player: '#3B82F6', accent: '#22D3A6', ball: '#FBBF24', cone: '#FBBF24', line: 'rgba(248,250,252,.2)' };
+const colors = { player: '#3B82F6', accent: '#22D3A6', ball: '#7DD3FC', cone: '#38BDF8', line: 'rgba(248,250,252,.2)' };
 
 function Marker({ x, y, label, fill = colors.player }) {
   return <g><circle cx={x} cy={y} r="8" fill={fill} stroke="#0B1522" strokeWidth="2" /><text x={x} y={y + 3} textAnchor="middle" className="diagram-marker-label">{label}</text></g>;

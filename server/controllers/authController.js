@@ -13,6 +13,14 @@ function validCredentials(email, password) {
     && typeof password === 'string' && password.length >= 8 && password.length <= 128;
 }
 
+function supabaseErrorMessage(error) {
+  const message = String(error?.message || '').toLowerCase();
+  if (message.includes('fetch failed') || message.includes('network') || message.includes('dns')) {
+    return 'Supabase could not be reached. Check that SUPABASE_URL is valid, the project exists, and this device can resolve/connect to Supabase.';
+  }
+  return error?.message || 'Authentication service unavailable.';
+}
+
 export async function register(req, res, next) {
   try {
     const { fullName, email, password, preferredPosition = 'Midfielder', fitnessLevel = 'Beginner' } = req.body;
@@ -21,12 +29,22 @@ export async function register(req, res, next) {
     if (!positions.includes(preferredPosition) || !levels.includes(fitnessLevel)) return res.status(400).json({ message: 'Choose a valid position and fitness level.' });
 
     const normalizedEmail = email.trim().toLowerCase();
+    const configuredOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean);
+    const requestOrigin = String(req.headers.origin || '').replace(/\/$/, '');
+    const emailConfirmationUrl = `${configuredOrigins.includes(requestOrigin) ? requestOrigin : configuredOrigins[0]}/auth?confirmed=1`;
+
     const { data: created, error: createError } = await supabaseAuth.auth.signUp({
       email: normalizedEmail,
       password,
-      options: { data: { full_name: fullName.trim(), preferred_position: preferredPosition, fitness_level: fitnessLevel } },
+      options: {
+        data: { full_name: fullName.trim(), preferred_position: preferredPosition, fitness_level: fitnessLevel },
+        emailRedirectTo: emailConfirmationUrl,
+      },
     });
-    if (createError) return res.status(400).json({ message: createError.message });
+    if (createError) return res.status(400).json({ message: supabaseErrorMessage(createError) });
     if (!created.user || created.user.identities?.length === 0) return res.status(409).json({ message: 'An account with this email already exists.' });
     const profile = await upsertProfile({ id: created.user.id, email: normalizedEmail, full_name: fullName.trim(), preferred_position: preferredPosition, fitness_level: fitnessLevel });
     if (!created.session) return res.status(201).json({ requiresEmailConfirmation: true, email: normalizedEmail });
@@ -39,7 +57,8 @@ export async function login(req, res, next) {
     const { email, password } = req.body;
     if (!validCredentials(email, password)) return res.status(400).json({ message: 'Enter a valid email and password.' });
     const { data, error } = await supabaseAuth.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-    if (error || !data.session) return res.status(401).json({ message: 'Email or password is incorrect.' });
+    if (error) return res.status(401).json({ message: supabaseErrorMessage(error) });
+    if (!data.session) return res.status(401).json({ message: 'Email or password is incorrect.' });
     let profile = await findProfile(data.user.id);
     if (!profile) profile = await upsertProfile({
       id: data.user.id,

@@ -97,7 +97,11 @@ export default function FootballDevelopmentCentre({ preferredPosition = 'Midfiel
   }, [trainingLevel]);
 
   useEffect(() => {
-    setGoals(improvementGoals || []);
+    const nextGoals = improvementGoals || [];
+    setGoals((current) => {
+      if (current.length === nextGoals.length && current.every((goal, index) => goal === nextGoals[index])) return current;
+      return nextGoals;
+    });
   }, [improvementGoals]);
 
   useEffect(() => {
