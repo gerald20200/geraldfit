@@ -28,4 +28,8 @@ app.use((error, req, res, next) => {
   return res.status(500).json({ message: process.env.NODE_ENV === 'production' ? 'An unexpected error occurred.' : error.message });
 });
 
-app.listen(port, () => console.info(`Geraldfit API listening on port ${port}`));
+if (!process.env.VERCEL) {
+  app.listen(port, () => console.info(`Geraldfit API listening on port ${port}`));
+}
+
+export default app;

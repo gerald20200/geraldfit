@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronDown, Minus, Pause, Plus, RotateCcw, Timer } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Minus, Pause, Plus, RotateCcw, Timer, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar.jsx';
