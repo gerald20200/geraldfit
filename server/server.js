@@ -14,7 +14,15 @@ const isLocalDevelopmentOrigin = (origin) => process.env.NODE_ENV !== 'productio
   && /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin || '');
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(cors({ origin: (origin, callback) => callback(null, !origin || origins.has(origin) || isLocalDevelopmentOrigin(origin)) }));
+app.use(cors({
+  origin: (origin, callback) => {
+    let allowed = !origin || origins.has(origin) || isLocalDevelopmentOrigin(origin);
+    if (!allowed && origin && process.env.NODE_ENV === 'production') {
+      try { allowed = new URL(origin).hostname.endsWith('.vercel.app'); } catch {}
+    }
+    return callback(null, allowed);
+  },
+}));
 app.use(express.json({ limit: '20kb' }));
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));

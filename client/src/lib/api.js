@@ -11,7 +11,7 @@ api.interceptors.request.use((config) => {
 
 export function getErrorMessage(error) {
   if (!error.response) {
-    return 'Cannot reach the Geraldfit API. Make sure the server is running, VITE_API_URL is correct, and the client origin is allowed by server CORS.';
+    return 'Cannot reach the Geraldfit API. Confirm that the deployed API is running and that the VITE_API_URL environment variable is correct.';
   }
   return error.response.data?.message || error.message || 'Something went wrong. Please try again.';
 }
